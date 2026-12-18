@@ -1896,6 +1896,11 @@ const ROT_T0: u64 = 1_700_000_000;
 /// 90-day grace window granted to the key a rotation retires.
 const ROT_WINDOW: u64 = 90 * 86_400;
 
+/// Shared valid future expiry for rotation tests, measured from `ROT_T0`.
+fn future_expiry() -> u64 {
+    ROT_T0 + 1000
+}
+
 /// A replacement signing key, deliberately different from the fixture keys.
 fn replacement_key(env: &Env, seed: u8) -> BytesN<64> {
     BytesN::from_array(env, &[seed; 64])
@@ -1924,7 +1929,7 @@ fn credential_signed_with_a_retired_key_still_submits() {
         replacement_key(&env, 9)
     );
     // …but a credential signed before the rotation still verifies.
-    submit(&env, &h, &holder, ROT_T0 + 1000);
+    submit(&env, &h, &holder, future_expiry());
     assert!(
         h.registry
             .is_verified(&holder, &symbol_short!("kyc"), &None)
@@ -1999,7 +2004,7 @@ fn revoked_issuer_key_rejects_submissions_immediately() {
         &(ROT_T0 + ROT_WINDOW),
     );
     // Still inside its window — this submission would succeed…
-    submit(&env, &h, &holder, ROT_T0 + 1000);
+    submit(&env, &h, &holder, future_expiry());
     // …until the old key is revoked as compromised.
     h.issuer_registry.revoke_issuer_key(&h.issuer, &old_key);
 
@@ -2023,7 +2028,7 @@ fn emergency_revocation_of_the_current_key_rejects_submissions() {
         .rotate_issuer_key(&h.issuer, &new_key, &(ROT_T0 + ROT_WINDOW));
     h.issuer_registry.revoke_issuer_key(&h.issuer, &new_key);
 
-    submit(&env, &h, &holder, ROT_T0 + 1000);
+    submit(&env, &h, &holder, future_expiry());
 }
 
 /// The batch submission path reads the key from the same layout, so a batch
@@ -2050,13 +2055,13 @@ fn batch_accepts_credentials_signed_with_retired_keys() {
 
     let submissions = vec![
         &env,
-        kyc_submission(&env, &h.kyc_issuer, ROT_T0 + 1000),
+        kyc_submission(&env, &h.kyc_issuer, future_expiry()),
         ProofSubmission {
             credential_type: symbol_short!("funds"),
             proof: FUNDS.proof_bytes(&env),
             public_inputs: public_inputs_to_u32(&env, FUNDS.public_inputs),
             issuer_id: h.funds_issuer.clone(),
-            expiry: ROT_T0 + 1000,
+            expiry: future_expiry(),
             vk_version: None,
         },
         ProofSubmission {
@@ -2064,7 +2069,7 @@ fn batch_accepts_credentials_signed_with_retired_keys() {
             proof: AGE.proof_bytes(&env),
             public_inputs: public_inputs_to_u32(&env, AGE.public_inputs),
             issuer_id: h.age_issuer.clone(),
-            expiry: ROT_T0 + 1000,
+            expiry: future_expiry(),
             vk_version: None,
         },
     ];
@@ -2124,7 +2129,7 @@ fn aggregate_accepts_a_credential_signed_with_a_retired_key() {
         &vec![&env, symbol_short!("kyc"), symbol_short!("age")],
         &AGGREGATE.proof_bytes(&env),
         &AGGREGATE.public_inputs_bytes(&env),
-        &vec![&env, ROT_T0 + 1000u64, ROT_T0 + 1000u64],
+        &vec![&env, future_expiry(), future_expiry()],
     );
 
     assert!(
