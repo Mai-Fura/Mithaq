@@ -13,13 +13,19 @@ const SERVICE_NAME = "mithaq-frontend";
  * See docs/HEALTHCHECKS.md.
  */
 export async function GET() {
-  return NextResponse.json({
-    status: "ok",
-    ready: true,
-    service: SERVICE_NAME,
-    version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
-    uptimeSeconds: Math.floor(process.uptime()),
-    timestamp: new Date().toISOString(),
-    outboundSink: outboundSinkStats(),
-  });
+  return NextResponse.json(
+    {
+      status: "ok",
+      ready: true,
+      service: SERVICE_NAME,
+      version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+      outboundSink: outboundSinkStats(),
+    },
+    {
+      headers: { "Cache-Control": "no-store" },
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

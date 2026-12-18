@@ -236,6 +236,8 @@ pub trait IssuerRegistryInterface {
 }
 
 const PUBKEY_START_FIELD: u32 = 1;
+/// secp256k1 public key length (x || y), in bytes.
+const ISSUER_PUBKEY_BYTES: usize = 64;
 const FIELD_BYTES: u32 = 32;
 
 #[contracttype]
@@ -1348,9 +1350,13 @@ impl ProofRegistry {
     /// `is_valid_issuer_key`. Truncated input yields the all-zero key, which
     /// no registered issuer holds, so the caller's key check fails — the same
     /// outcome as the previous byte-by-byte comparison.
-    fn pubkey_from_public_inputs(env: &Env, public_inputs: &Bytes, start_field: u32) -> BytesN<64> {
-        let mut key = [0u8; 64];
-        for i in 0..64u32 {
+    fn pubkey_from_public_inputs(
+        env: &Env,
+        public_inputs: &Bytes,
+        start_field: u32,
+    ) -> BytesN<ISSUER_PUBKEY_BYTES> {
+        let mut key = [0u8; ISSUER_PUBKEY_BYTES];
+        for i in 0..ISSUER_PUBKEY_BYTES as u32 {
             let offset = (start_field + i) * FIELD_BYTES + (FIELD_BYTES - 1);
             key[i as usize] = public_inputs.get(offset).unwrap_or(0);
         }

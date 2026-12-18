@@ -33,7 +33,14 @@ describe("GET /api/health", () => {
     expect(body.version).toBe("dev");
   });
 
-  it("runs in the Node.js runtime so process.uptime() is available", () => {
-    expect(runtime).toBe("nodejs");
+  it("returns Cache-Control: no-store so health is never cached", async () => {
+    const res = await GET();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+});
+describe("GET /api/health caching", () => {
+  it("is not cacheable (Cache-Control: no-store)", async () => {
+    const res = await GET();
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });

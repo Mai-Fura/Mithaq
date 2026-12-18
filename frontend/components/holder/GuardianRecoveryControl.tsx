@@ -23,11 +23,11 @@ export function GuardianRecoveryControl({
     <>
       <button
         className="btn btn-ghost btn-sm"
-        onClick={() => open(hasCredentials ? "setup" : "recover")}
+        onClick={() => (activeTab ? close() : open(hasCredentials ? "setup" : "recover"))}
         title="Split encryption key among guardians with Shamir secret sharing, or recover credentials"
       >
         <IconShieldLock size={14} />
-        Guardian recovery
+        {activeTab ? "Cancel recovery" : "Guardian recovery"}
       </button>
       {activeTab && (
         <GuardianRecoveryModal

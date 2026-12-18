@@ -154,7 +154,7 @@ export function LanguageSwitcher() {
         }}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
-        title={`Current language: ${localeNames[locale]}`}
+        title="Change language"
       >
         <IconLanguage size={16} stroke={1.8} />
         <span>{localeNames[locale]}</span>

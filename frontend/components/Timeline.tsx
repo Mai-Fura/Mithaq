@@ -8,9 +8,10 @@ import type { TimelineEvent } from "@/lib/useProofTimeline";
 
 interface TimelineProps {
   events: TimelineEvent[];
+  direction?: "asc" | "desc";
 }
 
-export function Timeline({ events }: TimelineProps) {
+export function Timeline({ events, direction = "desc" }: TimelineProps) {
   // Map event stages to friendly titles and icons
   const stageInfo = useMemo(() => {
     return {
@@ -24,6 +25,7 @@ export function Timeline({ events }: TimelineProps) {
   }, []);
 
   if (!events || events.length === 0) return null;
+  const orderedEvents = direction === "desc" ? [...events].reverse() : events;
 
   return (
     <div className="timeline-container" style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px dashed var(--border)" }}>
@@ -35,11 +37,11 @@ export function Timeline({ events }: TimelineProps) {
         aria-label="Proof event history"
         style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
       >
-        {events.map((event, index) => {
+        {orderedEvents.map((event, index) => {
           const info = stageInfo[event.stage];
           if (!info) return null;
           
-          const isLast = index === events.length - 1;
+          const isLast = index === orderedEvents.length - 1;
           const isExpired = event.stage === "expired";
           const date = new Date(event.timestamp * 1000).toLocaleString(undefined, {
             month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"

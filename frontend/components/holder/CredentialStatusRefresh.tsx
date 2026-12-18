@@ -64,7 +64,8 @@ export function CredentialStatusRefresh({
         type="button"
         className="btn btn-ghost btn-sm"
         onClick={refresh}
-        disabled={!address || busy}
+        disabled={busy || !address}
+        aria-busy={busy}
         title={
           address
             ? "Check issuer and proof status on-chain now"

@@ -89,6 +89,10 @@ const VK_TTL: u32 = 180 * DAY_IN_LEDGERS;
 // commit. See: SUPPORT_POLICY.md
 const MAX_PROOF_VALIDITY_SECONDS: u64 = 90 * 86_400;
 
+// Public inputs are 32-byte field elements. Reject blobs too short to hold
+// even one element before invoking the verifier.
+const MIN_PUBLIC_INPUTS_BYTES: usize = 32;
+
 #[contracttype]
 pub enum DataKey {
     Admin,
@@ -109,6 +113,8 @@ pub enum DataKey {
     DeprecatedAt(Symbol, u32),
     /// Timestamp of the last upgrade (for audit trail).
     LastUpgradeTimestamp,
+    /// Emergency pause state for privileged key replacement.
+    Paused,
 }
 
 #[contracterror]
@@ -132,6 +138,8 @@ pub enum Error {
     RoleHolderMismatch = 8,
     /// `accept_admin` was called with no pending proposal (#342).
     NoPendingAdmin = 9,
+    /// A key replacement was attempted while the verifier was paused.
+    Paused = 10,
 }
 
 #[contract]
@@ -146,6 +154,7 @@ impl CredentialVerifier {
         let mut roles: Map<Symbol, Address> = Map::new(&env);
         roles.set(symbol_short!("admin"), admin);
         env.storage().instance().set(&DataKey::Roles, &roles);
+        env.storage().instance().set(&DataKey::Paused, &false);
     }
 
     /// Returns the contract version as an encoded u32.
@@ -368,10 +377,11 @@ impl CredentialVerifier {
     /// the VK by `(credential_type, vk_version)`. Pass `vk_version = None` to
     /// use the latest registered version automatically.
     ///
-    /// Returns `true` iff the proof is valid. Returns `false` for malformed
-    /// inputs or invalid proofs; panics with `VkNotSet` if no VK has been
-    /// registered for this type/version, or with `VersionDeprecated` if the
-    /// requested version has been deprecated.
+    /// Returns `true` iff the proof is valid. Malformed inputs — including
+    /// public inputs shorter than `MIN_PUBLIC_INPUTS_BYTES` — return `false`.
+    /// Panics with `VkNotSet` if no VK has been registered for this
+    /// type/version, or with `VersionDeprecated` if the requested version has
+    /// been deprecated.
     pub fn verify_proof(
         env: Env,
         credential_type: Symbol,
@@ -381,6 +391,11 @@ impl CredentialVerifier {
     ) -> bool {
         // Proofs are fixed-length; reject early before touching the verifier.
         if proof.len() as usize != PROOF_BYTES {
+            return false;
+        }
+
+        // Public inputs must contain at least one 32-byte field element.
+        if (public_inputs.len() as usize) < MIN_PUBLIC_INPUTS_BYTES {
             return false;
         }
 
@@ -425,10 +440,29 @@ impl CredentialVerifier {
     /// the `admin` role to an operations key, or prepare an `upgrader` /
     /// `pauser` key before such functionality is enabled.
     pub fn grant_role(env: Env, role: Symbol, address: Address) {
+        Self::ensure_not_paused(&env);
         Self::require_admin(&env);
         let mut roles: Map<Symbol, Address> = Self::roles(&env);
         roles.set(role, address);
         env.storage().instance().set(&DataKey::Roles, &roles);
+    }
+
+    /// Pause role-key replacements. The `pauser` role can be delegated by
+    /// the root admin while the verifier is active.
+    pub fn pause(env: Env) {
+        Self::require_role(&env, &symbol_short!("pauser"));
+        env.storage().instance().set(&DataKey::Paused, &true);
+    }
+
+    /// Resume role-key replacements.
+    pub fn unpause(env: Env) {
+        Self::require_role(&env, &symbol_short!("pauser"));
+        env.storage().instance().set(&DataKey::Paused, &false);
+    }
+
+    /// Returns whether role-key replacements are currently paused.
+    pub fn is_paused(env: Env) -> bool {
+        Self::paused(&env)
     }
 
     /// Remove `address` as the holder of `role`. Root-admin only.
@@ -548,6 +582,19 @@ impl CredentialVerifier {
             .instance()
             .get(&DataKey::Roles)
             .unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
+    }
+
+    fn paused(env: &Env) -> bool {
+        env.storage()
+            .instance()
+            .get(&DataKey::Paused)
+            .unwrap_or(false)
+    }
+
+    fn ensure_not_paused(env: &Env) {
+        if Self::paused(env) {
+            panic_with_error!(env, Error::Paused);
+        }
     }
 
     /// Require `address` to be authenticated as the current holder of `role`,

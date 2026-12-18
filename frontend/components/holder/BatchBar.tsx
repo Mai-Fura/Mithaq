@@ -74,10 +74,10 @@ export function BatchBar({
       </div>
       <span className="faint" style={{ fontSize: "0.75rem" }}>
         {atBatchLimit
-          ? `Batch full — ${MAX_BATCH_SIZE} of ${MAX_BATCH_SIZE} selected.`
+          ? `${selectedCount} selected (batch full, max ${MAX_BATCH_SIZE})`
           : selectedCount === 0
             ? `Select up to ${MAX_BATCH_SIZE} credentials, one per credential type.`
-            : `${selectedCount} of ${MAX_BATCH_SIZE} selected · one per credential type.`}
+            : `${selectedCount} selected of ${MAX_BATCH_SIZE} max · one per credential type.`}
       </span>
     </div>
   );

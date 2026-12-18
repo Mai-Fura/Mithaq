@@ -96,8 +96,18 @@ export function ProofStep({
             </span>
           )}
         </div>
-        <div style={{ fontSize: "0.75rem", color: "var(--faint)", marginTop: "0.1rem" }}>
-          {subtitle}
+        <div
+          style={{
+            fontSize: "0.75rem",
+            color: "var(--faint)",
+            marginTop: "0.1rem",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "0.35rem",
+          }}
+        >
+          <span aria-hidden="true" style={{ lineHeight: 1.4 }}>•</span>
+          <span>{subtitle}</span>
         </div>
         {detail}
       </div>

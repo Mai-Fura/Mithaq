@@ -230,6 +230,27 @@ fn rejects_proof_with_truncated_public_inputs() {
     ));
 }
 
+/// Rejects public inputs shorter than one 32-byte field element. This is the
+/// early length gate introduced with `MIN_PUBLIC_INPUTS_BYTES`; the proof and VK
+/// are irrelevant because validation returns before invoking the verifier.
+#[test]
+fn rejects_public_inputs_below_minimum_length() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_admin, c) = deploy_credential_verifier(&env);
+    c.set_vk(
+        &symbol_short!("kyc"),
+        &1u32,
+        &Bytes::from_slice(&env, fixture!("negative/kyc_truncated_inputs", "vk")),
+    );
+    assert!(!c.verify_proof(
+        &symbol_short!("kyc"),
+        &Bytes::from_slice(&env, fixture!("negative/kyc_truncated_inputs", "proof")),
+        &Bytes::from_slice(&env, &[0u8; MIN_PUBLIC_INPUTS_BYTES - 1]),
+        &None,
+    ));
+}
+
 /// Rejects a proof from a different circuit type verified against the wrong VK.
 /// An age_proof verified against a kyc VK should fail because the proof
 /// structure and public_inputs don't match the VK's expectations.

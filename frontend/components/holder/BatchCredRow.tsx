@@ -1,6 +1,6 @@
 "use client";
 
-import { IconCpu, IconAlertTriangle } from "@tabler/icons-react";
+import { IconCpu, IconAlertTriangle, IconX } from "@tabler/icons-react";
 import { truncateHash } from "@/lib/format";
 import type { Credential } from "@/lib/credential";
 import type { CredProofState } from "@/lib/hooks/useBatchProofFlow";
@@ -13,10 +13,12 @@ export function BatchCredRow({
   cred,
   state,
   isLast,
+  onRemove,
 }: {
   cred: Credential;
   state: CredProofState;
   isLast: boolean;
+  onRemove?: () => void;
 }) {
   const isPending = state.status === "pending";
   const isWitness = state.status === "witness";
@@ -64,13 +66,34 @@ export function BatchCredRow({
     <IconCpu size={13} stroke={1.8} />;
 
   return (
-    <ProofStep
-      icon={icon}
-      title={cred.title}
-      subtitle={cred.claim}
-      state={stepState}
-      detail={detail}
-      last={isLast}
-    />
+    <div style={{ position: "relative" }}>
+      <ProofStep
+        icon={icon}
+        title={cred.title}
+        subtitle={cred.claim}
+        state={stepState}
+        detail={detail}
+        last={isLast}
+      />
+      {onRemove && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          aria-label="Remove credential"
+          title="Remove credential"
+          onClick={onRemove}
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            padding: "0.2rem",
+            minWidth: 28,
+            height: 28,
+          }}
+        >
+          <IconX size={13} />
+        </button>
+      )}
+    </div>
   );
 }
