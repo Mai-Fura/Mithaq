@@ -694,12 +694,12 @@ impl ProofRegistry {
         submissions: Vec<ProofSubmission>,
     ) -> Vec<bool> {
         holder.require_auth();
-        Self::ensure_not_paused(&env);
 
         let len = submissions.len();
         if len == 0 {
             panic_with_error!(&env, Error::BatchEmpty);
         }
+        Self::ensure_not_paused(&env);
         if len > MAX_BATCH_SIZE {
             panic_with_error!(&env, Error::BatchTooLarge);
         }
