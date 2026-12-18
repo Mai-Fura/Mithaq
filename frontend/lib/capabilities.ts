@@ -76,6 +76,7 @@ export interface CapabilitiesDescriptor {
   /** Present only when a public indexer URL is configured. */
   indexer: { url: string } | null;
   sponsored_submission: { available: boolean };
+  sdkVersion: string;
   sdk: { package: string; version_range: string };
 }
 
@@ -127,6 +128,7 @@ export async function buildCapabilitiesDescriptor(): Promise<CapabilitiesDescrip
     buildIssuerSummary(simAccount),
   ]);
 
+  const sdkVersion = process.env.NEXT_PUBLIC_SDK_VERSION || "unknown";
   return {
     descriptor_version: CAPABILITIES_DESCRIPTOR_VERSION,
     app_version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
@@ -140,6 +142,7 @@ export async function buildCapabilitiesDescriptor(): Promise<CapabilitiesDescrip
       // account and the server-only secret must be present.
       available: Boolean(SPONSOR_ACCOUNT_ID) && Boolean(process.env.SPONSOR_SECRET),
     },
-    sdk: { package: "@mithaq/sdk", version_range: SUPPORTED_SDK_VERSION_RANGE },
+    sdkVersion,
+    sdk: { package: "@mithaq/sdk", version_range: SUPPORTED_SDK_VERSION_RANGE || "unknown" },
   };
 }
