@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { outboundSinkStats } from "../../../lib/outbound-sink";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Stable service identifier reported to deployment and monitoring tooling. */
