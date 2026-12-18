@@ -693,7 +693,7 @@ impl ProofRegistry {
         if len == 0 {
             panic_with_error!(&env, Error::BatchEmpty);
         }
-        if len > MAX_BATCH_SIZE {
+        if len > Self::max_batch_size(env.clone()) {
             panic_with_error!(&env, Error::BatchTooLarge);
         }
 
