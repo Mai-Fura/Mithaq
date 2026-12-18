@@ -4,7 +4,7 @@
 // deployment and monitoring tooling (docs/HEALTHCHECKS.md).
 
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { GET } from "../route";
+import { GET, runtime } from "../route";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -31,5 +31,9 @@ describe("GET /api/health", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", undefined);
     const body = await (await GET()).json();
     expect(body.version).toBe("dev");
+  });
+
+  it("runs in the Node.js runtime so process.uptime() is available", () => {
+    expect(runtime).toBe("nodejs");
   });
 });
