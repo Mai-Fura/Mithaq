@@ -130,7 +130,11 @@ export async function buildCapabilitiesDescriptor(): Promise<CapabilitiesDescrip
   return {
     descriptor_version: CAPABILITIES_DESCRIPTOR_VERSION,
     app_version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
-    network: { id: NETWORK, passphrase: NETWORK_PASSPHRASE, rpc_url: RPC_URL },
+    network: {
+      id: NETWORK ?? ("unknown" as StellarNetwork),
+      passphrase: NETWORK_PASSPHRASE || "unknown",
+      rpc_url: RPC_URL || "unknown",
+    },
     contracts,
     credential_types: [...CREDENTIAL_TYPES],
     issuers,
