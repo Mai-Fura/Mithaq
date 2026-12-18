@@ -55,7 +55,7 @@ admin inherits every role the outgoing admin held.
 |----------|-------|---------|
 | `MAX_BATCH_SIZE` | 5 | Max entries in `submit_proofs` / aggregate proof |
 | `MAX_CREDENTIAL_TTL_SECS` | 365 days | Max `expiry` distance from now |
-| `PROOF_TTL` | 90 days (in ledgers) | Minimum persistent-entry lifetime after a write/bump |
+| `PROOF_TTL_LEDGERS` (`PROOF_TTL` compatibility alias) | 90 days (in ledgers) | Minimum persistent-entry lifetime after a write/bump |
 | `PROOF_BUMP_THRESHOLD` | 1 day (17280 ledgers) | Extend TTL when entry is within this of expiration |
 | `SECONDS_PER_LEDGER` | 5 | Ledger time conversion |
 

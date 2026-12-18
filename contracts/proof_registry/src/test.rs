@@ -181,6 +181,17 @@ fn submit_then_verified() {
 }
 
 #[test]
+fn proof_ttl_is_readable_and_pinned() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let h = deploy(&env);
+
+    assert_eq!(h.registry.proof_ttl(), PROOF_TTL_LEDGERS);
+    assert_eq!(PROOF_TTL, PROOF_TTL_LEDGERS);
+    assert_eq!(PROOF_TTL_LEDGERS, 90 * DAY_IN_LEDGERS);
+}
+
+#[test]
 fn submit_sets_ttl_through_expiry() {
     let env = Env::default();
     env.mock_all_auths();

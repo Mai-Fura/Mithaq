@@ -4,7 +4,7 @@
 // deployment and monitoring tooling (docs/HEALTHCHECKS.md).
 
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { GET } from "../route";
+import { GET, runtime } from "../route";
 
 afterEach(() => {
   vi.unstubAllEnvs();

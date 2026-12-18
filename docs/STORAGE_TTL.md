@@ -23,7 +23,7 @@ The `ProofRegistry` stores cached zero-knowledge proof verification records and 
 | :--- | :--- | :--- | :--- |
 | `DAY_IN_LEDGERS` | `17,280` | 1 day (at 5s/ledger) | Baseline ledger count for 24 hours. |
 | `PROOF_BUMP_THRESHOLD` | `17,280` | 1 day | Minimum remaining TTL before an extension triggers. |
-| `PROOF_TTL` | `1,555,200` | 90 days | Default persistent storage TTL for proof records. |
+| `PROOF_TTL_LEDGERS` (`PROOF_TTL` compatibility alias) | `1,555,200` | 90 days | Default persistent storage TTL for proof records. |
 | `MAX_CREDENTIAL_TTL_SECS` | `31,536,000` | 365 days (1 year) | Maximum allowable credential validity window. |
 
 #### Storage Keys & Lifetimes
