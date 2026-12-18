@@ -25,6 +25,9 @@ use soroban_sdk::{
 
 // â”€â”€ Event payload structs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+/// Topic prefix shared by all GatedPool events.
+const GATE_POOL_EVENT_TOPIC: Symbol = symbol_short!("gate_pool");
+
 /// Payload emitted when a caller successfully deposits into the gated pool.
 /// Topics: (symbol_short!("gate_pool"), symbol_short!("deposit"))
 #[contracttype]
@@ -159,7 +162,7 @@ impl GatedPool {
         Self::set_balance(&env, &caller, balance);
 
         env.events().publish(
-            (symbol_short!("gate_pool"), symbol_short!("deposit")),
+            (GATE_POOL_EVENT_TOPIC, symbol_short!("deposit")),
             EventDeposit {
                 caller,
                 amount,
@@ -199,7 +202,7 @@ impl GatedPool {
         Self::set_balance(&env, &caller, remaining);
 
         env.events().publish(
-            (symbol_short!("gate_pool"), symbol_short!("withdraw")),
+            (GATE_POOL_EVENT_TOPIC, symbol_short!("withdraw")),
             EventWithdraw {
                 caller,
                 amount,
