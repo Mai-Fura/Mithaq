@@ -188,7 +188,8 @@ pub struct EventNullifierUsed {
 const DAY_IN_LEDGERS: u32 = 17280;
 const SECONDS_PER_LEDGER: u64 = 5;
 const PROOF_BUMP_THRESHOLD: u32 = DAY_IN_LEDGERS;
-const PROOF_TTL: u32 = 90 * DAY_IN_LEDGERS;
+pub const PROOF_TTL_LEDGERS: u32 = 90 * DAY_IN_LEDGERS;
+pub const PROOF_TTL: u32 = PROOF_TTL_LEDGERS;
 const MAX_CREDENTIAL_TTL_SECS: u64 = 365 * 86_400; // 1 year, in seconds
 
 /// Maximum number of submissions accepted by `submit_proofs` and the maximum
@@ -367,6 +368,12 @@ impl ProofRegistry {
     pub fn version(env: Env) -> u32 {
         let _ = env; // Silence unused warning
         CONTRACT_VERSION
+    }
+
+    /// Returns the default persistent-storage lifetime for proof records.
+    pub fn proof_ttl(env: Env) -> u32 {
+        let _ = env;
+        PROOF_TTL_LEDGERS
     }
 
     /// Replace the contract wasm. Upgrader-role only — the holder of the
@@ -636,7 +643,7 @@ impl ProofRegistry {
         }
         let key = DataKey::Nullifier(app_context.clone(), nullifier.clone());
         env.storage().persistent().set(&key, &true);
-        env.storage().persistent().extend_ttl(&key, PROOF_BUMP_THRESHOLD, PROOF_TTL);
+        env.storage().persistent().extend_ttl(&key, PROOF_BUMP_THRESHOLD, PROOF_TTL_LEDGERS);
 
         env.events().publish(
             (
@@ -1155,7 +1162,7 @@ impl ProofRegistry {
         env.storage().persistent().set(&key, &record);
         env.storage()
             .persistent()
-            .extend_ttl(&key, PROOF_BUMP_THRESHOLD, PROOF_TTL);
+            .extend_ttl(&key, PROOF_BUMP_THRESHOLD, PROOF_TTL_LEDGERS);
 
         // Emit: topics = ("proof_reg", "revoked", credential_type)
         //       data   = EventProofRevoked { holder, issuer, revoked_at, reason }
@@ -1393,7 +1400,7 @@ impl ProofRegistry {
             .saturating_add(SECONDS_PER_LEDGER - 1)
             .checked_div(SECONDS_PER_LEDGER)
             .unwrap_or(u64::MAX);
-        let requested_ttl = u64::from(PROOF_TTL).max(expiry_ttl);
+        let requested_ttl = u64::from(PROOF_TTL_LEDGERS).max(expiry_ttl);
         let ttl = requested_ttl.min(u64::from(u32::MAX)) as u32;
         env.storage()
             .persistent()
