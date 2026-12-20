@@ -32,6 +32,8 @@ import { runIssuanceFlow } from "./handlers/issuanceFlow";
 import { authenticateTenant, authErrorResponse } from "@/app/api/_middleware";
 import { standardizeApiErrorResponse } from "@/lib/api-errors";
 
+export const runtime = "nodejs";
+
 /**
  * POST /api/issue — thin dispatcher.
  *
