@@ -273,6 +273,10 @@ async function executeBatchRequest(
 
   const sendResponse = async (response: NextResponse) => {
     response = await standardizeApiErrorResponse(response, requestId);
+    response.headers.set("Cache-Control", "no-store");
+    if (response.status === 200) {
+      response.headers.set("x-batch-size", String(items.length));
+    }
 
     if (idempotencyKey) {
       try {
