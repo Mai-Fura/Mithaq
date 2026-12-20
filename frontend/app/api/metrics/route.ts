@@ -43,10 +43,39 @@ import { renderMetrics } from "@/lib/metrics";
 import { env } from "@/lib/env";
 
 // Cache-Control: no-store so reverse proxies / CDNs never cache stale metrics.
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
 const RESPONSE_HEADERS = {
   "Content-Type": "text/plain; version=0.0.4; charset=utf-8",
-  "Cache-Control": "no-store",
+  ...NO_STORE_HEADERS,
 } as const;
+
+function methodNotAllowed(): NextResponse {
+  return new NextResponse(null, {
+    status: 405,
+    headers: { Allow: "GET", ...NO_STORE_HEADERS },
+  });
+}
+
+export async function POST(_req?: NextRequest): Promise<NextResponse> {
+  return methodNotAllowed();
+}
+
+export async function PUT(_req?: NextRequest): Promise<NextResponse> {
+  return methodNotAllowed();
+}
+
+export async function PATCH(_req?: NextRequest): Promise<NextResponse> {
+  return methodNotAllowed();
+}
+
+export async function DELETE(_req?: NextRequest): Promise<NextResponse> {
+  return methodNotAllowed();
+}
+
+export async function OPTIONS(_req?: NextRequest): Promise<NextResponse> {
+  return methodNotAllowed();
+}
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   // ── Optional token gate ──────────────────────────────────────────────────
@@ -60,7 +89,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       : "";
 
     if (bearerToken !== requiredToken && tokenHeader !== requiredToken) {
-      return new NextResponse("Unauthorized", { status: 401 });
+      return new NextResponse("", {
+        status: 401,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        },
+      });
     }
   }
 
