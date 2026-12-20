@@ -5,6 +5,9 @@ import { env } from "../../../lib/env";
 
 export const dynamic = "force-dynamic";
 
+const RPC_READY_TIMEOUT_MS = 5_000;
+const CONTRACT_VERSION = "1.0.0";
+
 interface DependencyStatus {
   status: "ok" | "error";
   message?: string;
@@ -39,7 +42,7 @@ async function checkRpc(): Promise<DependencyStatus> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getNetwork" }),
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(RPC_READY_TIMEOUT_MS),
     });
     if (!res.ok) {
       return { status: "error", message: `HTTP ${res.status}` };
@@ -112,7 +115,7 @@ async function fetchContractVersions(): Promise<Record<string, ContractVersion> 
     if (address) {
       versions[name] = {
         address,
-        version: "1.0.0", // Matches Cargo.toml versions
+        version: CONTRACT_VERSION,
         status: "ok",
       };
     }
@@ -150,7 +153,7 @@ export async function GET() {
   }
 
   // Add app version from environment (will be set during deployment)
-  body.app_version = process.env.NEXT_PUBLIC_APP_VERSION ?? "dev";
+  body.app_version = process.env.NEXT_PUBLIC_APP_VERSION ?? "unknown";
   body.deployment_timestamp = Date.now();
 
   return NextResponse.json(body, { status: ready ? 200 : 503 });
