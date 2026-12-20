@@ -41,8 +41,14 @@ export async function GET(req: NextRequest) {
     // Take the most recent N after filtering
     const entries = filtered.slice(-limit);
 
-    return NextResponse.json({ entries, chainValid, errors });
+    return NextResponse.json(
+      { entries, chainValid, errors },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+    return NextResponse.json(
+      { error: (err as Error).message },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
