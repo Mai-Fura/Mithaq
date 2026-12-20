@@ -32,6 +32,11 @@ import { runIssuanceFlow } from "./handlers/issuanceFlow";
 import { authenticateTenant, authErrorResponse } from "@/app/api/_middleware";
 import { standardizeApiErrorResponse } from "@/lib/api-errors";
 
+function markNoStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 /**
  * POST /api/issue — thin dispatcher.
  *
@@ -85,16 +90,18 @@ export async function POST(req: NextRequest) {
         }
 
         if (await idempotencyHasDistributedLock(idempotencyKey)) {
-          return standardizeApiErrorResponse(
-            NextResponse.json(
-              {
-                code: "IDEMPOTENCY_IN_PROGRESS",
-                error: "A request with this Idempotency-Key is already in progress. Retry with the same key.",
-                requestId,
-              },
-              { status: 409, headers: { "x-request-id": requestId, "Retry-After": "2" } },
+          return markNoStore(
+            await standardizeApiErrorResponse(
+              NextResponse.json(
+                {
+                  code: "IDEMPOTENCY_IN_PROGRESS",
+                  error: "A request with this Idempotency-Key is already in progress. Retry with the same key.",
+                  requestId,
+                },
+                { status: 409, headers: { "x-request-id": requestId, "Retry-After": "2" } },
+              ),
+              requestId,
             ),
-            requestId,
           );
         }
         continue;
@@ -118,7 +125,7 @@ export async function POST(req: NextRequest) {
       if (idempotencyKey) {
         idempotencyInFlightFail(idempotencyKey, new Error("rate limited"));
       }
-      return standardizeApiErrorResponse(ipLimited, requestId);
+      return markNoStore(await standardizeApiErrorResponse(ipLimited, requestId));
     }
 
     return await executeRequest(req, requestId, idempotencyKey);
@@ -138,6 +145,7 @@ function replayIdempotencyRecord(record: IdempotencyRecord, requestId: string): 
   const headers = new Headers({
     "x-request-id": requestId,
     "X-Idempotent": "true",
+    "Cache-Control": "no-store",
   });
 
   if (record.kind === "persona_pending") {
@@ -183,7 +191,9 @@ async function executeRequest(
     if (idempotencyKey) {
       idempotencyInFlightFail(idempotencyKey, new Error(tenantRes.error));
     }
-    return standardizeApiErrorResponse(authErrorResponse(tenantRes, requestId), requestId);
+    return markNoStore(
+      await standardizeApiErrorResponse(authErrorResponse(tenantRes, requestId), requestId),
+    );
   }
   const tenant = tenantRes.value;
 
@@ -195,7 +205,7 @@ async function executeRequest(
       idempotencyInFlightFail(idempotencyKey, new Error("invalid request body"));
     }
     const res = bodyErrorResponse(parsed.error);
-    return standardizeApiErrorResponse(res, requestId);
+    return markNoStore(await standardizeApiErrorResponse(res, requestId));
   }
 
   const request = normalizeIssueRequest(parsed.body, tenant);
@@ -205,6 +215,7 @@ async function executeRequest(
   const sendResponse = async (response: NextResponse, record?: IdempotencyRecord) => {
     const durationMs = Date.now() - startTime;
     response = await standardizeApiErrorResponse(response, requestId);
+    markNoStore(response);
 
     if (idempotencyKey) {
       try {

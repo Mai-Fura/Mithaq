@@ -22,6 +22,8 @@ import {
 } from "@/lib/rate-limit";
 import { bodyErrorResponse, readTextBody } from "@/lib/request-limits";
 
+export const runtime = "nodejs";
+
 // Read the sponsor secret once at module load.
 const SPONSOR_SECRET = process.env.SPONSOR_SECRET ?? "";
 const SPONSOR_ACCOUNT_ID = process.env.NEXT_PUBLIC_SPONSOR_ACCOUNT_ID ?? "";
@@ -29,6 +31,7 @@ const SPONSOR_ACCOUNT_ID = process.env.NEXT_PUBLIC_SPONSOR_ACCOUNT_ID ?? "";
 // Body size limit — signed XDR for batch proofs can be larger than the
 // standard 64 KB API limit.
 const MAX_BODY_BYTES = 128 * 1024;
+const SUCCESS_HEADERS = { "Cache-Control": "no-store" } as const;
 
 function sponsorConfigured(): boolean {
   return Boolean(SPONSOR_SECRET && SPONSOR_ACCOUNT_ID);
@@ -149,9 +152,9 @@ export async function POST(req: NextRequest) {
     try {
       result = await server.getTransaction(sent.hash);
     } catch (e) {
-      if (isBadUnionSwitch(e)) {
-        return NextResponse.json({ ok: true, txHash: sent.hash });
-      }
+        if (isBadUnionSwitch(e)) {
+          return NextResponse.json({ ok: true, txHash: sent.hash }, { headers: SUCCESS_HEADERS });
+        }
       throw e;
     }
     while (result.status === "NOT_FOUND" && Date.now() - start < 65_000) {
@@ -160,7 +163,7 @@ export async function POST(req: NextRequest) {
         result = await server.getTransaction(sent.hash);
       } catch (e) {
         if (isBadUnionSwitch(e)) {
-          return NextResponse.json({ ok: true, txHash: sent.hash });
+    return NextResponse.json({ ok: true, txHash: sent.hash }, { headers: SUCCESS_HEADERS });
         }
         throw e;
       }
@@ -173,7 +176,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ ok: true, txHash: sent.hash });
+    return NextResponse.json({ ok: true, txHash: sent.hash }, { headers: SUCCESS_HEADERS });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
     return NextResponse.json(
