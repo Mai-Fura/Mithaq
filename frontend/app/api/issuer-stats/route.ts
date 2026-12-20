@@ -40,7 +40,9 @@ export async function GET(req: NextRequest) {
       );
     }
     const stats = (await res.json()) as IssuerStats;
-    return NextResponse.json(stats);
+    return NextResponse.json(stats, {
+      headers: { "Cache-Control": "private, max-age=30" },
+    });
   } catch (e) {
     return NextResponse.json(
       { error: (e as Error).message },

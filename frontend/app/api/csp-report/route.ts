@@ -12,6 +12,12 @@ import { normalizeReports } from "@/lib/csp-report";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const SUPPORTED_CONTENT_TYPES = new Set([
+  "application/csp-report",
+  "application/reports+json",
+  "application/json",
+]);
+
 export async function POST(req: NextRequest) {
   const requestId = resolveRequestId(req.headers.get("x-request-id"));
 
@@ -19,6 +25,20 @@ export async function POST(req: NextRequest) {
     response.headers.set("x-request-id", requestId);
     return response;
   };
+
+  const contentType = req.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!SUPPORTED_CONTENT_TYPES.has(contentType)) {
+    return sendResponse(
+      NextResponse.json(
+        {
+          code: "unsupported_media_type",
+          error:
+            "Unsupported Media Type: expected application/csp-report, application/reports+json, or application/json.",
+        },
+        { status: 415 },
+      ),
+    );
+  }
 
   // Rate-limit by IP first
   const ip = extractIp(req);
